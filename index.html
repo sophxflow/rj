@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>RJ LIFTS — KIN System</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Noto+Sans+JP:wght@300;400;700&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #08090e;
+  --surface: #0f1117;
+  --card: #13151e;
+  --border: #1e2130;
+  --accent: #00e5ff;
+  --accent2: #7c3aed;
+  --text: #e8eaf6;
+  --muted: #555875;
+  --red: #ff3d5a;
+  --green: #00e676;
+  --font-jp: 'Noto Sans JP', sans-serif;
+  --font-main: 'Rajdhani', sans-serif;
+  --font-hud: 'Orbitron', monospace;
+}
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+body { background:var(--bg); color:var(--text); font-family:var(--font-main); max-width:420px; margin:0 auto; min-height:100vh; overflow-x:hidden; }
+
+/* LOADER — anime edit style with quote reveal */
+#loader {
+  position:fixed; inset:0; z-index:9999; background:#000;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+  overflow:hidden;
+}
+.loader-flash {
+  position:absolute; inset:0;
+  background: linear-gradient(135deg, rgba(0,229,255,.04) 0%, rgba(124,58,237,.04) 100%);
+}
+.loader-split {
+  position:absolute; top:0; left:0; right:0; height:50%;
+  background:var(--accent2); transform:translateY(-100%);
+  animation: split-in .4s .2s ease forwards;
+}
+@keyframes split-in { to{transform:translateY(0)} }
+.loader-split-b {
+  position:absolute; bottom:0; left:0; right:0; height:50%;
+  background:var(--accent); transform:translateY(100%);
+  animation: split-in-b .4s .2s ease forwards;
+}
+@keyframes split-in-b { to{transform:translateY(0)} }
+.loader-quote-wrap {
+  position:relative; z-index:2; text-align:center; padding:0 24px;
+  animation: quote-appear .6s .8s ease forwards; opacity:0;
+}
+@keyframes quote-appear { to{opacity:1} }
+.loader-quote {
+  font-family:var(--font-jp); font-size:16px; color:var(--bg); line-height:1.6;
+  font-weight:700; letter-spacing:.02em;
+}
+.loader-quote-en {
+  font-family:var(--font-hud); font-size:9px; color:rgba(8,9,14,.6);
+  letter-spacing:.25em; margin-top:8px;
+}
+.loader-name-reveal {
+  position:absolute; bottom:80px; left:0; right:0; text-align:center; z-index:2;
+  animation: quote-appear .6s 1.2s ease forwards; opacity:0;
+}
+.loader-name-reveal-text {
+  font-family:var(--font-hud); font-size:22px; color:var(--bg); letter-spacing:.2em;
+}
+.loader-bar-outer {
+  position:absolute; bottom:50px; left:50%; transform:translateX(-50%);
+  width:200px; height:2px; background:rgba(8,9,14,.2); z-index:2;
+  animation: quote-appear .5s 1.4s ease forwards; opacity:0;
+}
+.loader-bar-inner { height:100%; background:var(--bg); width:0; animation:fill 2.8s 1.5s ease forwards; }
+@keyframes fill { to{width:100%} }
+
+/* TOPBAR */
+#topbar {
+  position:sticky; top:0; z-index:100;
+  background:rgba(8,9,14,.95); backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:12px 16px; display:flex; align-items:center; justify-content:space-between;
+}
+.topbar-left { font-family:var(--font-hud); font-size:13px; color:var(--accent); letter-spacing:.1em; }
+.topbar-level { display:flex; align-items:center; gap:6px; font-family:var(--font-hud); font-size:11px; color:var(--muted); }
+.level-badge { background:var(--accent2); color:#fff; font-family:var(--font-hud); font-size:10px; padding:2px 8px; border-radius:2px; letter-spacing:.1em; }
+.xp-bar { width:60px; height:3px; background:var(--border); border-radius:2px; overflow:hidden; }
+.xp-fill { height:100%; background:var(--accent2); width:62%; }
+
+/* NAV */
+#nav {
+  position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+  width:100%; max-width:420px; z-index:100;
+  background:rgba(8,9,14,.97); border-top:1px solid var(--border); display:flex;
+}
+.nav-btn { flex:1; padding:10px 4px 12px; display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:none; color:var(--muted); cursor:pointer; font-family:var(--font-main); font-size:9px; letter-spacing:.08em; text-transform:uppercase; transition:color .2s; }
+.nav-btn.active { color:var(--accent); }
+.nav-btn svg { width:18px; height:18px; }
+
+main { padding:16px 16px 100px; }
+.tab { display:none; }
+.tab.active { display:block; }
+
+.card { background:var(--card); border:1px solid var(--border); border-radius:8px; padding:16px; margin-bottom:12px; }
+.card-label { font-family:var(--font-hud); font-size:9px; color:var(--accent); letter-spacing:.2em; text-transform:uppercase; margin-bottom:8px; }
+
+/* DISCIPLINE QUOTES — the defining feature */
+.discipline-quote {
+  background:linear-gradient(135deg, var(--accent2), rgba(0,229,255,.1));
+  border:1px solid var(--accent2); border-radius:6px;
+  padding:12px 14px; margin-bottom:12px;
+  font-family:var(--font-jp); font-size:13px; color:var(--text);
+  line-height:1.6; text-align:center;
+}
+.discipline-quote-en { font-family:var(--font-hud); font-size:8px; color:var(--muted); letter-spacing:.2em; margin-top:6px; }
+
+/* HOME */
+.hero-name { font-family:var(--font-hud); font-size:28px; color:var(--text); letter-spacing:.05em; line-height:1; }
+.hero-week { font-family:var(--font-jp); font-size:12px; color:var(--muted); margin-top:4px; }
+.hero-jp { font-family:var(--font-jp); font-size:11px; color:var(--accent); opacity:.6; margin-top:2px; }
+.stats-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:12px; }
+.stat-box { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:10px 8px; text-align:center; }
+.stat-val { font-family:var(--font-hud); font-size:18px; color:var(--text); }
+.stat-lbl { font-size:9px; color:var(--muted); letter-spacing:.1em; text-transform:uppercase; margin-top:2px; }
+.focus-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+.focus-cell { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:10px; position:relative; overflow:hidden; }
+.focus-cell::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; background:var(--accent); }
+.focus-lbl { font-size:9px; color:var(--muted); letter-spacing:.12em; text-transform:uppercase; }
+.focus-val { font-family:var(--font-hud); font-size:15px; color:var(--text); margin-top:4px; }
+.prog-wrap { margin-bottom:10px; }
+.prog-header { display:flex; justify-content:space-between; margin-bottom:4px; font-size:10px; color:var(--muted); }
+.prog-track { height:4px; background:var(--border); border-radius:4px; overflow:hidden; }
+.prog-fill { height:100%; border-radius:4px; transition:width 1s ease; }
+.coach-note { font-family:var(--font-jp); font-size:13px; line-height:1.7; color:var(--text); opacity:.85; border-left:2px solid var(--accent); padding-left:12px; }
+
+/* TRAINING */
+.split-row { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+.split-chip { font-family:var(--font-hud); font-size:10px; padding:4px 10px; border:1px solid var(--border); border-radius:2px; color:var(--muted); letter-spacing:.1em; }
+.split-chip.active { border-color:var(--accent); color:var(--accent); }
+.day-accordion { margin-bottom:6px; }
+.day-header { background:var(--card); border:1px solid var(--border); border-radius:6px; padding:12px 14px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; font-family:var(--font-hud); font-size:13px; letter-spacing:.08em; transition:border-color .2s; }
+.day-header:hover, .day-header.open { border-color:var(--accent); color:var(--accent); }
+.day-body { display:none; padding:10px 0; }
+.day-body.open { display:block; }
+.exercise-row { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:10px 12px; margin-bottom:6px; display:flex; align-items:flex-start; gap:10px; }
+.ex-check { width:18px; height:18px; min-width:18px; accent-color:var(--accent); margin-top:2px; cursor:pointer; }
+.ex-info { flex:1; }
+.ex-name { font-family:var(--font-main); font-size:15px; font-weight:600; color:var(--text); }
+.ex-meta { font-size:11px; color:var(--muted); margin-top:2px; letter-spacing:.05em; }
+.ex-tip { font-size:11px; color:var(--accent); margin-top:4px; font-family:var(--font-jp); }
+
+/* NUTRITION */
+.macro-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+.macro-cell { background:var(--surface); border:1px solid var(--border); border-radius:6px; padding:12px; text-align:center; }
+.macro-cell.highlight { border-color:var(--accent); }
+.macro-num { font-family:var(--font-hud); font-size:22px; color:var(--text); }
+.macro-cell.highlight .macro-num { color:var(--accent); }
+.macro-unit { font-size:10px; color:var(--muted); letter-spacing:.1em; }
+.meal-block { margin-bottom:8px; }
+.meal-time { font-family:var(--font-hud); font-size:10px; color:var(--accent2); letter-spacing:.15em; margin-bottom:4px; }
+.meal-name { font-size:14px; font-weight:600; color:var(--text); }
+.meal-macros { font-size:11px; color:var(--muted); margin-top:2px; }
+
+/* RECIPES */
+.recipe-card { background:var(--card); border:1px solid var(--border); border-radius:8px; margin-bottom:10px; overflow:hidden; }
+.recipe-header { padding:12px 14px; cursor:pointer; display:flex; justify-content:space-between; align-items:center; }
+.recipe-title { font-family:var(--font-main); font-size:15px; font-weight:700; color:var(--text); }
+.recipe-sub { font-size:10px; color:var(--muted); margin-top:2px; }
+.recipe-macros { display:flex; gap:8px; font-family:var(--font-hud); font-size:10px; color:var(--muted); flex-wrap:wrap; margin-top:4px; }
+.recipe-body { display:none; padding:0 14px 14px; }
+.recipe-body.open { display:block; }
+.recipe-section-title { font-family:var(--font-hud); font-size:9px; color:var(--accent); letter-spacing:.2em; margin:10px 0 5px; }
+.recipe-body ul, .recipe-body ol { padding-left:16px; }
+.recipe-body li { font-size:12px; color:var(--text); opacity:.85; line-height:1.8; }
+
+/* CHECK-IN */
+.slider-block { margin-bottom:16px; }
+.slider-label { display:flex; justify-content:space-between; margin-bottom:6px; }
+.slider-name { font-family:var(--font-hud); font-size:11px; letter-spacing:.12em; color:var(--text); }
+.slider-val { font-family:var(--font-hud); font-size:14px; color:var(--accent); }
+input[type=range] { width:100%; -webkit-appearance:none; height:4px; background:var(--border); border-radius:4px; outline:none; }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:18px; height:18px; border-radius:50%; background:var(--accent); border:2px solid var(--bg); cursor:pointer; }
+.feedback-msg { font-size:12px; margin-top:4px; padding:4px 8px; border-radius:4px; font-family:var(--font-jp); }
+.feedback-msg.good { color:var(--green); background:rgba(0,230,118,.08); }
+.feedback-msg.mid { color:var(--text); background:rgba(255,255,255,.05); }
+.feedback-msg.bad { color:var(--red); background:rgba(255,61,90,.08); }
+.submit-btn { width:100%; padding:14px; background:var(--accent); border:none; border-radius:6px; color:var(--bg); font-family:var(--font-hud); font-size:13px; letter-spacing:.15em; cursor:pointer; margin-top:8px; font-weight:700; transition:opacity .2s; }
+.submit-btn:active { opacity:.8; }
+.confirm-box { display:none; text-align:center; padding:32px 16px; }
+.confirm-kanji { font-family:var(--font-jp); font-size:48px; color:var(--accent); }
+.confirm-text { font-family:var(--font-hud); font-size:13px; color:var(--text); letter-spacing:.15em; margin-top:12px; }
+</style>
+</head>
+<body>
+
+<div id="loader">
+  <div class="loader-flash"></div>
+  <div class="loader-split"></div>
+  <div class="loader-split-b"></div>
+  <div class="loader-quote-wrap">
+    <div class="loader-quote">規律。それがすべての始まり。</div>
+    <div class="loader-quote-en">DISCIPLINE. THAT IS WHERE IT ALL BEGINS.</div>
+  </div>
+  <div class="loader-name-reveal">
+    <div class="loader-name-reveal-text">RJ LIFTS</div>
+  </div>
+  <div class="loader-bar-outer"><div class="loader-bar-inner"></div></div>
+</div>
+
+<div id="topbar">
+  <div class="topbar-left">RJ LIFTS</div>
+  <div class="topbar-level">
+    <span class="level-badge">LVL 7</span>
+    <div class="xp-bar"><div class="xp-fill"></div></div>
+    <span>620/1000 XP</span>
+  </div>
+</div>
+
+<main>
+
+<div id="tab-home" class="tab active">
+  <div class="discipline-quote">
+    「痛みは失敗ではない。メンタリティだ。」<br>
+    <div class="discipline-quote-en">PAIN ISN'T FAILURE. IT'S MENTALITY.</div>
+  </div>
+  <div class="card">
+    <div class="hero-name">RJ</div>
+    <div class="hero-week">Week 4 · Strength Arc</div>
+    <div class="hero-jp">第四週 — 力の弧</div>
+  </div>
+  <div class="stats-row">
+    <div class="stat-box"><div class="stat-val">172</div><div class="stat-lbl">Weight lbs</div></div>
+    <div class="stat-box"><div class="stat-val">12%</div><div class="stat-lbl">Body Fat</div></div>
+    <div class="stat-box"><div class="stat-val">6</div><div class="stat-lbl">Day Streak</div></div>
+  </div>
+  <div class="focus-grid">
+    <div class="focus-cell"><div class="focus-lbl">Intensity</div><div class="focus-val">HIGH</div></div>
+    <div class="focus-cell"><div class="focus-lbl">Priority</div><div class="focus-val">BACK</div></div>
+    <div class="focus-cell"><div class="focus-lbl">Volume Δ</div><div class="focus-val">+8%</div></div>
+    <div class="focus-cell"><div class="focus-lbl">Protein</div><div class="focus-val">171g</div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Arc Progress</div>
+    <div class="prog-wrap">
+      <div class="prog-header"><span>Strength Arc</span><span>72%</span></div>
+      <div class="prog-track"><div class="prog-fill" style="width:72%;background:var(--accent)"></div></div>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-header"><span>Muscle Volume</span><span>58%</span></div>
+      <div class="prog-track"><div class="prog-fill" style="width:58%;background:var(--accent2)"></div></div>
+    </div>
+    <div class="prog-wrap">
+      <div class="prog-header"><span>Skill Mastery</span><span>45%</span></div>
+      <div class="prog-track"><div class="prog-fill" style="width:45%;background:#ff6b35"></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label">Coach Note</div>
+    <div class="coach-note">Week 4 — you're past the adaptation phase. Compound pulling volume increases this week. Calisthenics × anime is a rare combination. Every rep is a frame of your transformation arc. Just because it's hard to achieve doesn't mean you stop.</div>
+  </div>
+</div>
+
+<div id="tab-training" class="tab">
+  <div class="discipline-quote">
+    「目標はシンプルだ。諦めないこと。」<br>
+    <div class="discipline-quote-en">THE GOAL IS SIMPLE. DON'T QUIT.</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Split — Push / Pull / Legs / Skill</div>
+    <div class="split-row">
+      <div class="split-chip active">MON Push</div>
+      <div class="split-chip">TUE Pull</div>
+      <div class="split-chip">WED Skill</div>
+      <div class="split-chip">THU Legs</div>
+      <div class="split-chip">FRI Push</div>
+      <div class="split-chip">SAT Pull</div>
+      <div class="split-chip">SUN Rest</div>
+    </div>
+  </div>
+  <div class="day-accordion">
+    <div class="day-header" onclick="toggleDay(this)">MON — PUSH <span>▾</span></div>
+    <div class="day-body">
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Pike Push-Up</div><div class="ex-meta">4 × 12 · Rest 60s</div><div class="ex-tip">↑ Keep hips high, press through shoulders</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Dips</div><div class="ex-meta">4 × 10 · Rest 90s</div><div class="ex-tip">↑ Lean slightly forward to hit chest more</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Diamond Push-Up</div><div class="ex-meta">3 × 15 · Rest 60s</div><div class="ex-tip">↑ Elbows stay close to body throughout</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Planche Lean</div><div class="ex-meta">4 × 30s · Rest 90s</div><div class="ex-tip">↑ Protract scapula fully — your arc skill</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Pseudo Planche Push-Up</div><div class="ex-meta">3 × 8 · Rest 120s</div><div class="ex-tip">↑ Fingers point back, depress shoulders</div></div></div>
+    </div>
+  </div>
+  <div class="day-accordion">
+    <div class="day-header" onclick="toggleDay(this)">TUE — PULL <span>▾</span></div>
+    <div class="day-body">
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Pull-Up</div><div class="ex-meta">5 × 8 · Rest 90s</div><div class="ex-tip">↑ Full dead hang at bottom — no kipping</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Archer Pull-Up</div><div class="ex-meta">4 × 5 each · Rest 120s</div><div class="ex-tip">↑ One arm does most work — progression toward one-arm</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Australian Row</div><div class="ex-meta">4 × 12 · Rest 60s</div><div class="ex-tip">↑ Chest to bar, squeeze at top</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Scapula Pull-Up</div><div class="ex-meta">3 × 10 · Rest 60s</div><div class="ex-tip">↑ Arms stay straight — activate rear delts and lats</div></div></div>
+    </div>
+  </div>
+  <div class="day-accordion">
+    <div class="day-header" onclick="toggleDay(this)">WED — SKILL SESSION <span>▾</span></div>
+    <div class="day-body">
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Handstand Hold (Wall)</div><div class="ex-meta">5 × 30s · Rest 90s</div><div class="ex-tip">↑ Stack wrists, hips, shoulders, ankles</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">L-Sit Hold</div><div class="ex-meta">5 × 15s · Rest 60s</div><div class="ex-tip">↑ Depress shoulders fully, push floor away</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Dragon Flag Negative</div><div class="ex-meta">4 × 5 · Rest 120s</div><div class="ex-tip">↑ 5-second descent — total core tension</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Front Lever Tuck</div><div class="ex-meta">4 × 10s · Rest 120s</div><div class="ex-tip">↑ Knees to chest, body parallel to ground</div></div></div>
+    </div>
+  </div>
+  <div class="day-accordion">
+    <div class="day-header" onclick="toggleDay(this)">THU — LEGS <span>▾</span></div>
+    <div class="day-body">
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Pistol Squat (Assisted)</div><div class="ex-meta">4 × 6 each · Rest 90s</div><div class="ex-tip">↑ Use a pole for balance — work toward unassisted</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Jump Squat</div><div class="ex-meta">4 × 15 · Rest 60s</div><div class="ex-tip">↑ Explode on the way up, absorb on landing</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Nordic Curl</div><div class="ex-meta">3 × 6 · Rest 120s</div><div class="ex-tip">↑ Slow descent — hamstring armor</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Box Jump</div><div class="ex-meta">4 × 8 · Rest 60s</div><div class="ex-tip">↑ Land softly, step down — protect knees</div></div></div>
+    </div>
+  </div>
+  <div class="day-accordion">
+    <div class="day-header" onclick="toggleDay(this)">SAT — PULL 2 + MUSCLE-UP <span>▾</span></div>
+    <div class="day-body">
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Muscle-Up (Strict)</div><div class="ex-meta">4 × 3 · Rest 180s</div><div class="ex-tip">↑ False grip, pull to hips, then press — your signature move</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Wide Pull-Up</div><div class="ex-meta">4 × 10 · Rest 90s</div><div class="ex-tip">↑ Wide grip builds the V-taper fast</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Ring Row</div><div class="ex-meta">3 × 12 · Rest 60s</div><div class="ex-tip">↑ Feet elevated increases difficulty</div></div></div>
+      <div class="exercise-row"><input class="ex-check" type="checkbox"><div class="ex-info"><div class="ex-name">Hanging Knee Raise</div><div class="ex-meta">4 × 15 · Rest 60s</div><div class="ex-tip">↑ Control the descent — no swinging</div></div></div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-nutrition" class="tab">
+  <div class="discipline-quote">
+    「規律が自信を生む。」<br>
+    <div class="discipline-quote-en">DISCIPLINE CREATES CONFIDENCE.</div>
+  </div>
+  <div class="card">
+    <div class="card-label">Daily Targets — Recomp Protocol</div>
+    <div class="macro-grid">
+      <div class="macro-cell"><div class="macro-num">2,150</div><div class="macro-unit">CALORIES</div></div>
+      <div class="macro-cell highlight"><div class="macro-num">189g</div><div class="macro-unit">PROTEIN ★</div></div>
+      <div class="macro-cell"><div class="macro-num">220g</div><div class="macro-unit">CARBS</div></div>
+      <div class="macro-cell"><div class="macro-num">65g</div><div class="macro-unit">FAT</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-label">Meal Structure</div>
+    <div class="meal-block"><div class="meal-time">07:00 — MEAL 1</div><div class="meal-name">Morning Power Bowl</div><div class="meal-macros">500 kcal · P 45g · C 52g · F 12g</div></div>
+    <div class="meal-block"><div class="meal-time">10:30 — MEAL 2</div><div class="meal-name">Pre-Training Fuel</div><div class="meal-macros">380 kcal · P 35g · C 45g · F 8g</div></div>
+    <div class="meal-block"><div class="meal-time">13:30 — MEAL 3 (Post)</div><div class="meal-name">Recovery Stack</div><div class="meal-macros">520 kcal · P 52g · C 60g · F 10g</div></div>
+    <div class="meal-block"><div class="meal-time">17:00 — MEAL 4</div><div class="meal-name">Afternoon Build</div><div class="meal-macros">400 kcal · P 38g · C 40g · F 15g</div></div>
+    <div class="meal-block"><div class="meal-time">20:30 — MEAL 5</div><div class="meal-name">Night Protein</div><div class="meal-macros">350 kcal · P 35g · C 23g · F 14g</div></div>
+  </div>
+  <div class="card">
+    <div class="card-label">Week 4 Adjustment</div>
+    <div class="coach-note">Carbs increase by 20g on skill days. Protein stays constant. Pre-training meal is non-negotiable — your output depends on it.</div>
+  </div>
+</div>
+
+<div id="tab-recipes" class="tab">
+  <div class="recipe-card">
+    <div class="recipe-header" onclick="toggleRecipe(this)">
+      <div><div class="recipe-title">Anime Protein Bowl</div><div class="recipe-sub">Post-training · Japanese-inspired</div><div class="recipe-macros"><span>520 kcal</span><span>P 52g</span><span>C 60g</span><span>F 10g</span></div></div><span>▾</span>
+    </div>
+    <div class="recipe-body">
+      <div class="recipe-section-title">Ingredients</div>
+      <ul><li>150g ground turkey</li><li>1 cup white rice</li><li>2 tbsp soy sauce (low sodium)</li><li>1 tsp sesame oil, 1 egg, ½ cup edamame</li><li>Sriracha to taste</li></ul>
+      <div class="recipe-section-title">Steps</div>
+      <ol><li>Cook rice. Brown turkey with soy sauce.</li><li>Fry egg sunny side up.</li><li>Layer rice, turkey, edamame, egg. Sesame oil and sriracha finish.</li></ol>
+    </div>
+  </div>
+  <div class="recipe-card">
+    <div class="recipe-header" onclick="toggleRecipe(this)">
+      <div><div class="recipe-title">Overnight Oats Stack</div><div class="recipe-sub">Meal prep · High carb morning</div><div class="recipe-macros"><span>480 kcal</span><span>P 42g</span><span>C 58g</span><span>F 9g</span></div></div><span>▾</span>
+    </div>
+    <div class="recipe-body">
+      <div class="recipe-section-title">Ingredients</div>
+      <ul><li>1 cup rolled oats, 1 scoop vanilla protein</li><li>1 cup almond milk, 1 tbsp chia seeds</li><li>½ banana, 1 tbsp peanut butter</li></ul>
+      <div class="recipe-section-title">Steps</div>
+      <ol><li>Mix oats, protein, chia, almond milk in jar. Refrigerate overnight.</li><li>Top with banana and peanut butter in the morning.</li></ol>
+    </div>
+  </div>
+  <div class="recipe-card">
+    <div class="recipe-header" onclick="toggleRecipe(this)">
+      <div><div class="recipe-title">Teriyaki Chicken + Rice</div><div class="recipe-sub">Lunch classic · Easy prep</div><div class="recipe-macros"><span>540 kcal</span><span>P 55g</span><span>C 55g</span><span>F 11g</span></div></div><span>▾</span>
+    </div>
+    <div class="recipe-body">
+      <div class="recipe-section-title">Ingredients</div>
+      <ul><li>200g chicken breast, 1 cup jasmine rice</li><li>3 tbsp teriyaki sauce, 1 cup broccoli, garlic powder</li></ul>
+      <div class="recipe-section-title">Steps</div>
+      <ol><li>Season chicken, cook in pan 6 min per side. Add teriyaki last 2 min.</li><li>Steam broccoli. Serve over rice.</li></ol>
+    </div>
+  </div>
+  <div class="recipe-card">
+    <div class="recipe-header" onclick="toggleRecipe(this)">
+      <div><div class="recipe-title">High-Protein Greek Wrap</div><div class="recipe-sub">Quick lunch · On the go</div><div class="recipe-macros"><span>440 kcal</span><span>P 48g</span><span>C 38g</span><span>F 12g</span></div></div><span>▾</span>
+    </div>
+    <div class="recipe-body">
+      <div class="recipe-section-title">Ingredients</div>
+      <ul><li>150g grilled chicken, 1 whole wheat tortilla</li><li>½ cup Greek yogurt, lemon, oregano</li><li>Cucumber, tomato, spinach</li></ul>
+      <div class="recipe-section-title">Steps</div>
+      <ol><li>Mix yogurt with lemon and oregano as sauce.</li><li>Layer chicken, veggies, sauce in tortilla. Roll tight.</li></ol>
+    </div>
+  </div>
+  <div class="recipe-card">
+    <div class="recipe-header" onclick="toggleRecipe(this)">
+      <div><div class="recipe-title">Egg White Scramble</div><div class="recipe-sub">Pre-training · Light and fast</div><div class="recipe-macros"><span>320 kcal</span><span>P 38g</span><span>C 28g</span><span>F 7g</span></div></div><span>▾</span>
+    </div>
+    <div class="recipe-body">
+      <div class="recipe-section-title">Ingredients</div>
+      <ul><li>6 egg whites + 1 whole egg, ½ cup oats</li><li>½ cup bell pepper, spinach, salt, hot sauce</li></ul>
+      <div class="recipe-section-title">Steps</div>
+      <ol><li>Cook oats on side. Scramble eggs with veggies 4 min. Season.</li></ol>
+    </div>
+  </div>
+  <div class="recipe-card">
+    <div class="recipe-header" onclick="toggleRecipe(this)">
+      <div><div class="recipe-title">Night Protein Shake</div><div class="recipe-sub">Before bed · Anti-catabolic</div><div class="recipe-macros"><span>340 kcal</span><span>P 36g</span><span>C 22g</span><span>F 10g</span></div></div><span>▾</span>
+    </div>
+    <div class="recipe-body">
+      <div class="recipe-section-title">Ingredients</div>
+      <ul><li>1 scoop casein protein, 1 cup whole milk</li><li>1 tbsp almond butter, ½ banana, ice</li></ul>
+      <div class="recipe-section-title">Steps</div>
+      <ol><li>Blend all 30 seconds. Drink 30 min before sleep.</li><li>Casein digests slowly — feeds muscles overnight.</li></ol>
+    </div>
+  </div>
+</div>
+
+<div id="tab-checkin" class="tab">
+  <div class="discipline-quote">
+    「セットバックは成長の一部だ。」<br>
+    <div class="discipline-quote-en">THOSE SETBACKS ARE PART OF YOUR GROWTH.</div>
+  </div>
+  <div id="checkin-form">
+    <div class="card">
+      <div class="card-label">Weekly Check-In — Week 4</div>
+      <div class="slider-block">
+        <div class="slider-label"><span class="slider-name">TRAINING QUALITY</span><span class="slider-val" id="v1">7</span></div>
+        <input type="range" min="1" max="10" value="7" oninput="updateSlider(this,'v1','f1')">
+        <div id="f1" class="feedback-msg mid">Solid week — keep the momentum</div>
+      </div>
+      <div class="slider-block">
+        <div class="slider-label"><span class="slider-name">NUTRITION ADHERENCE</span><span class="slider-val" id="v2">6</span></div>
+        <input type="range" min="1" max="10" value="6" oninput="updateSlider(this,'v2','f2')">
+        <div id="f2" class="feedback-msg mid">On track — consistency is the arc</div>
+      </div>
+      <div class="slider-block">
+        <div class="slider-label"><span class="slider-name">SLEEP QUALITY</span><span class="slider-val" id="v3">8</span></div>
+        <input type="range" min="1" max="10" value="8" oninput="updateSlider(this,'v3','f3')">
+        <div id="f3" class="feedback-msg good">Elite recovery — gains are locked in</div>
+      </div>
+      <div class="slider-block">
+        <div class="slider-label"><span class="slider-name">ENERGY LEVEL</span><span class="slider-val" id="v4">7</span></div>
+        <input type="range" min="1" max="10" value="7" oninput="updateSlider(this,'v4','f4')">
+        <div id="f4" class="feedback-msg mid">Good energy heading into Week 5</div>
+      </div>
+      <div class="slider-block">
+        <div class="slider-label"><span class="slider-name">CURRENT WEIGHT</span><span class="slider-val" id="v5">172</span></div>
+        <input type="range" min="130" max="220" value="172" oninput="document.getElementById('v5').textContent=this.value">
+      </div>
+      <button class="submit-btn" onclick="submitCheckin()">SUBMIT CHECK-IN → +150 XP</button>
+    </div>
+  </div>
+  <div class="confirm-box" id="checkin-confirm">
+    <div class="confirm-kanji">完</div>
+    <div class="confirm-text">CHECK-IN COMPLETE<br>+150 XP EARNED<br>ARC CONTINUES</div>
+  </div>
+</div>
+
+</main>
+
+<nav id="nav">
+  <button class="nav-btn active" onclick="switchTab('home',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>HOME</button>
+  <button class="nav-btn" onclick="switchTab('training',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>TRAIN</button>
+  <button class="nav-btn" onclick="switchTab('nutrition',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>NUTRITION</button>
+  <button class="nav-btn" onclick="switchTab('recipes',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>RECIPES</button>
+  <button class="nav-btn" onclick="switchTab('checkin',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>CHECK-IN</button>
+</nav>
+
+<script>
+setTimeout(()=>{ const l=document.getElementById('loader'); l.style.transition='opacity .5s'; l.style.opacity='0'; setTimeout(()=>l.style.display='none',500); },4300);
+function switchTab(name,btn){ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active')); document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active')); document.getElementById('tab-'+name).classList.add('active'); btn.classList.add('active'); window.scrollTo(0,0); }
+function toggleDay(h){ const b=h.nextElementSibling,open=b.classList.contains('open'); document.querySelectorAll('.day-body').forEach(x=>{x.classList.remove('open');x.previousElementSibling.classList.remove('open');}); if(!open){b.classList.add('open');h.classList.add('open');} }
+function toggleRecipe(h){ h.nextElementSibling.classList.toggle('open'); }
+const feedbackGood=['Elite recovery — gains locked in','Warrior-level discipline','Top tier — nothing stops you now','Perfect — the arc advances'];
+const feedbackMid=['Solid — keep the momentum','On track — consistency is the arc','Good energy ahead','Building discipline daily'];
+const feedbackBad=['Rest and recover — warriors recharge too','Dial in nutrition — your body needs fuel','Sleep is where gains are made','Identify the block and remove it'];
+function updateSlider(el,vId,fId){ const v=parseInt(el.value); document.getElementById(vId).textContent=v; const f=document.getElementById(fId); if(!f)return; if(v>=8){f.className='feedback-msg good';f.textContent=feedbackGood[Math.floor(Math.random()*4)];} else if(v>=5){f.className='feedback-msg mid';f.textContent=feedbackMid[Math.floor(Math.random()*4)];} else{f.className='feedback-msg bad';f.textContent=feedbackBad[Math.floor(Math.random()*4)];} }
+function submitCheckin(){ document.getElementById('checkin-form').style.display='none'; document.getElementById('checkin-confirm').style.display='block'; }
+</script>
+</body>
+</html>
